@@ -1,80 +1,76 @@
-console.log("dgdf");
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { 
+  getFirestore, 
+  collection, 
+  addDoc, 
+  deleteDoc, 
+  doc, 
+  onSnapshot 
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-          const inputbox = document.getElementById('input-box');
-      const listcontainer = document.getElementById('list-container');
+//configuración de Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyA3FVHnHCMEBCYjpgbTCHjPpoCeTLhXQjA",
+  authDomain: "mi-lista-dcc49.firebaseapp.com",
+  projectId: "mi-lista-dcc49",
+  storageBucket: "mi-lista-dcc49.firebasestorage.app",
+  messagingSenderId: "40738839783",
+  appId: "1:40738839783:web:04a91c794b571da94ed642",
+  measurementId: "G-7KCXNMFL0Q"
+};
 
-function addTask() {
+//inicializar Firebase y Firestore
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const tareasRef = collection(db, "Tarea");
 
-  if (inputbox.value.trim() === "") {
+const inputbox = document.getElementById('input-box');
+const listcontainer = document.getElementById('list-container');
+const addBtn = document.getElementById('add-btn');
+
+//agregar tarea a Firestore
+async function addTask() {
+  const texto = inputbox.value.trim();
+  if (texto === "") {
     alert("Por favor escribe una tarea");
     return;
   }
 
-  // 1. Crear el elemento <li>
-
-  const li = document.createElement("li");
-  li.textContent = inputbox.value;
-
-  // 2. Crear la "X" (<span>)
-
-  const span = document.createElement("span");
-  span.innerHTML = "\u00d7"; // Carácter 'x'
-
-  // 3. Asignar la función para eliminar la tarea al hacer clic en la X 
-
-  span.onclick = function () {
-    li.remove();
-  };
-
-  // 4. Unir los elementos
-
-  li.appendChild(span);
-  listcontainer.appendChild(li);
-
-  // 5. Limpiar el input
-
-  inputbox.value = "";
-
-  // 6. Eliminar tarea y actualizar localStorage al hacer clic en la "x"
-
-  span.onclick = function (){
-    li.remove();
-    saveData(); //Guardar la lista actualizada tras eliminar 
-  };
-// 4. Unir elementos y limpiar input
-
-  li.appendChild(span);
-  listcontainer.appendChild(li);
-  inputbox.value = "";
-
-  // 5. Guardar el estado actual en localStorage
-  saveData();
-}
-
-// Guarda todo el HTML interno de la lista en el navegador
-function saveData() {
-  localStorage.setItem("data", listcontainer.innerHTML);
-}
-
-// Carga las tareas guardadas y vuelve a reasignar el evento de eliminar
-function showTask() {
-
-         const savedData = localStorage.getItem("data");
-               if (savedData) {
-    listcontainer.innerHTML = savedData;
-
-    // Vuelve a reactivar la función de la "X" en cada tarea recuperada
-
-    const spans = listcontainer.querySelectorAll("li span");
-    spans.forEach((span) => {
-                  span.onclick = function () {
-                  span.parentElement.remove();
-             saveData(); // Actualiza localStorage tras borrar
-      };
+  try {
+    await addDoc(tareasRef, {
+      Titulo: texto
     });
+    inputbox.value = "";
+  } catch (error) {
+    console.error("Error al guardar la tarea:", error);
   }
 }
 
-// Ejecuta la carga de tareas al abrir o refrescar la página
+addBtn.addEventListener("click", addTask);
 
-showTask();
+//escuchar cambios en tiempo real y mostrar las tareas en pantalla
+onSnapshot(tareasRef, (snapshot) => {
+  listcontainer.innerHTML = "";
+
+  snapshot.forEach((documento) => {
+    const data = documento.data();
+    
+    const li = document.createElement("li");
+    li.textContent = data.Titulo;
+
+    const span = document.createElement("span");
+    span.innerHTML = "\u00d7";
+
+    // Eliminar documento en Firestore al hacer clic en la X
+    span.onclick = async function () {
+      try {
+        await deleteDoc(doc(db, "Tarea", documento.id));
+      } catch (error) {
+        console.error("Error al eliminar:", error);
+      }
+    };
+
+    li.appendChild(span);
+    listcontainer.appendChild(li);
+  });
+});
